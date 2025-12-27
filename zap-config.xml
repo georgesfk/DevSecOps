@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zap-session>
+    <!-- OWASP ZAP Configuration for DevSecOps Testing -->
+    <!-- Target: http://localhost:8080 -->
+    
+    <!-- Active Scan Configuration -->
+    <activeScan>
+        <policy>High-Threshold</policy>
+        <attackStrength>HIGH</plugin>
+        <alertThreshold>MEDIUM</alertThreshold>
+        <recursion>true</recursion>
+        <inScopeOnly>true</inScopeOnly>
+        <method>GET,POST,PUT,DELETE,OPTIONS</method>
+    </activeScan>
+    
+    <!-- Passive Scan Rules -->
+    <passiveScan>
+        <enabled>true</enabled>
+        <maxDuration>30</maxDuration>
+        <rules>
+            <!-- XSS Detection -->
+            <rule id="40012" enabled="true"/>
+            <!-- SQL Injection Detection -->
+            <rule id="40018" enabled="true"/>
+            <!-- Path Traversal -->
+            <rule id="40026" enabled="true"/>
+            <!-- Security Headers -->
+            <rule id="10010" enabled="true"/>
+            <!-- Content Security Policy -->
+            <rule id="10020" enabled="true"/>
+        </rules>
+    </passiveScan>
+    
+    <!-- Scan Policy -->
+    <scanPolicy name="High-Threshold">
+        <threshold>MEDIUM</threshold>
+        <strength>HIGH</strength>
+        <rules>
+            <!-- Enable High-Impact Rules -->
+            <rule>sqli</rule>
+            <rule>xss</rule>
+            <rule>path-traversal</rule>
+            <rule>command-injection</rule>
+            <rule>ldap-injection</rule>
+            <rule>nosql-injection</rule>
+            <rule>xxe</rule>
+            <rule>ssrf</rule>
+        </rules>
+    </scanPolicy>
+    
+    <!-- Authentication (if needed) -->
+    <authentication>
+        <type>none</type>
+        <strategy>reuse</strategy>
+    </authentication>
+    
+    <!-- Exclusions -->
+    <exclusions>
+        <exclude>/static/.*</exclude>
+        <exclude>/favicon\.ico</exclude>
+        <exclude>/health</exclude>
+    </exclusions>
+    
+    <!-- Reports Configuration -->
+    <reports>
+        <format>json</format>
+        <output>security-reports/zap-report.json</output>
+        <template>devsecops</template>
+    </reports>
+</zap-session>

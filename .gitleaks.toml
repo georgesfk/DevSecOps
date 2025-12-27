@@ -1,0 +1,60 @@
+title = "Gitleaks Configuration"
+
+[allowlist]
+  description = "Common patterns that may cause false positives"
+  regexes = [
+    '''example\\.com''',
+    '''test\\.com''',
+    '''localhost''',
+    '''127\\.0\\.0\\.1''',
+  ]
+
+[[rules]]
+  id = "hardcoded-api-key"
+  description = "Hardcoded API Key"
+  regex = '''(?i)['"'][a-z0-9]{32}['"']'''
+  keywords = [
+    "api_key",
+    "apikey",
+    "secret",
+  ]
+
+[[rules]]
+  id = "github-pat"
+  description = "GitHub Personal Access Token"
+  regex = '''ghp_[0-9a-zA-Z]{36}'''
+
+[[rules]]
+  id = "slack-token"
+  description = "Slack Token"
+  regex = '''xox[baprs]-[0-9a-zA-Z]{10,48}'''
+
+[[rules]]
+  id = "stripe-secret"
+  description = "Stripe Secret Key"
+  regex = '''sk_live_[0-9a-zA-Z]{48}'''
+
+[[rules]]
+  id = "aws-access-key-id"
+  description = "AWS Access Key ID"
+  regex = '''AKIA[0-9A-Z]{16}'''
+
+[[rules]]
+  id = "generic-api-key"
+  description = "Generic API Key Pattern"
+  regex = '''(?i)['"][a-z0-9]{40,}['"]'''
+  keywords = [
+    "api",
+    "key",
+    "secret",
+    "token",
+  ]
+
+[[rules]]
+  id = "private-key"
+  description = "Private Key"
+  regex = '''-----BEGIN [A-Z ]*PRIVATE KEY-----'''
+
+[output]
+  format = "json"
+  report-path = "security-reports/gitleaks-report.json"

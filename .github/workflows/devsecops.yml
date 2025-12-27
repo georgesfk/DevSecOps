@@ -1,0 +1,28 @@
+
+name: DevSecOps Pipeline
+
+on: [push]
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+
+      - name: Semgrep
+        run: |
+          pip install semgrep
+          semgrep --config=auto
+
+      - name: Build app
+        run: docker build -t vulnerable-app .
+
+      - name: Run app
+        run: docker run -d -p 8080:8080 vulnerable-app
+
+      - name: OWASP ZAP
+        run: |
+          docker run --network=host owasp/zap2docker-stable                   zap-baseline.py -t http://localhost:8080

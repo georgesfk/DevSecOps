@@ -1,0 +1,89 @@
+rules:
+  - id: flask-xss-vulnerability
+    pattern: return f\"<h1>Hello {.*}</h1>\"
+    message: |
+      Potential XSS vulnerability: User input is directly reflected in HTML response without sanitization.
+      Use escape functions or template engines with auto-escaping.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      technology: [flask]
+      confidence: HIGH
+      owasp-category: A03:2021 - Injection
+
+  - id: hardcoded-secret
+    pattern-regex: ['\"]\w*[sS][eE][cC][rR][eE][tT]\w*['\"]: ['\"]\w+['\"]
+    message: |
+      Hardcoded secret detected. Use environment variables or secure secret management systems.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      technology: [python]
+      confidence: HIGH
+      owasp-category: A07:2021 - Identification and Authentication Failures
+
+  - id: insecure-host-binding
+    pattern: host=\"0.0.0.0\"
+    message: |
+      Binding to all network interfaces (0.0.0.0) can expose the service to external networks.
+      Consider using localhost (127.0.0.1) for development or proper network isolation for production.
+    severity: WARNING
+    languages: [python]
+    metadata:
+      category: security
+      technology: [flask]
+      confidence: MEDIUM
+      owasp-category: A01:2021 - Broken Access Control
+
+  - id: missing-csp-header
+    pattern-regex: app\.run.*$
+    message: |
+      Missing Content Security Policy (CSP) headers. Add CSP headers to prevent XSS attacks.
+    severity: WARNING
+    languages: [python]
+    metadata:
+      category: security
+      technology: [flask]
+      confidence: LOW
+      owasp-category: A03:2021 - Injection
+
+  - id: python-sql-injection-pattern
+    pattern: cursor\.execute.*\%.*
+    message: |
+      Potential SQL injection vulnerability. Use parameterized queries instead of string formatting.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      technology: [python, database]
+      confidence: HIGH
+      owasp-category: A03:2021 - Injection
+
+  - id: insecure-random-generation
+    pattern: random\.random\(\)|random\.choice.*\(
+    message: |
+      Insecure random number generation. Use secrets module or stronger cryptographic libraries for sensitive operations.
+    severity: WARNING
+    languages: [python]
+    metadata:
+      category: security
+      technology: [python]
+      confidence: MEDIUM
+      owasp-category: A02:2021 - Cryptographic Failures
+
+# Global configuration
+exclude:
+  - "**/tests/**"
+  - "**/test_*.py"
+  - "**/*_test.py"
+  - "**/venv/**"
+  - "**/env/**"
+  - "**/node_modules/**"
+  - "**/.git/**"
+
+config:
+  maturity: high
+  trusted-extensions: [".py", ".js", ".ts", ".go", ".java", ".rb"]
+  trusted-files: ["requirements.txt", "package.json", "Dockerfile", "docker-compose.yml"]
