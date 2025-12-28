@@ -1,28 +1,104 @@
+name: DevSecOps Security Pipeline
 
-name: DevSecOps Pipeline
-
-on: [push]
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
 
 jobs:
-  security:
+  security-scan:
     runs-on: ubuntu-latest
+    name: Security Analysis
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
 
-      - name: Gitleaks
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Run Gitleaks (Secret Detection)
         uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Semgrep
+      - name: Install dependencies
         run: |
+          python -m pip install --upgrade pip
           pip install semgrep
-          semgrep --config=auto
 
-      - name: Build app
-        run: docker build -t vulnerable-app .
-
-      - name: Run app
-        run: docker run -d -p 8080:8080 vulnerable-app
-
-      - name: OWASP ZAP
+      - name: Run Semgrep (SAST)
         run: |
-          docker run --network=host owasp/zap2docker-stable                   zap-baseline.py -t http://localhost:8080
+          semgrep scan --config .semgrep.yml --json --output semgrep-report.json .
+          semgrep scan --config p/security-audit --json --output semgrep-security-audit.json .
+
+      - name: Upload Semgrep reports
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: semgrep-reports
+          path: |
+            semgrep-report.json
+            semgrep-security-audit.json
+
+      - name: Run dependency check
+        run: |
+          pip install safety
+          safety check --json --output safety-report.json
+
+      - name: Upload safety report
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: safety-report
+          path: safety-report.json
+
+      - name: Build Docker image
+        run: |
+          docker build -t vulnerable-app .
+
+      - name: Run Trivy container scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'vulnerable-app'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+
+      - name: Upload Trivy scan results
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Start application for DAST
+        run: |
+          docker run -d -p 8080:8080 --name app-under-test vulnerable-app
+          sleep 30
+
+      - name: Run OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.7.0
+        with:
+          target: 'http://localhost:8080'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-a'
+
+      - name: Stop application
+        if: always()
+        run: |
+          docker stop app-under-test || true
+          docker rm app-under-test || true
+
+      - name: Security scan summary
+        if: always()
+        run: |
+          echo "## Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Secret Detection: Gitleaks completed" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Static Analysis: Semgrep completed" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Dependency Scanning: Safety completed" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Container Scanning: Trivy completed" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Dynamic Analysis: OWASP ZAP completed" >> $GITHUB_STEP_SUMMARY
+

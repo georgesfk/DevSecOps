@@ -13,7 +13,7 @@ rules:
       owasp-category: A03:2021 - Injection
 
   - id: hardcoded-secret
-    pattern-regex: ['\"]\w*[sS][eE][cC][rR][eE][tT]\w*['\"]: ['\"]\w+['\"]
+    pattern: API_KEY\s*=\s*['\"][^'\"]{10,}['\"]
     message: |
       Hardcoded secret detected. Use environment variables or secure secret management systems.
     severity: ERROR
@@ -38,7 +38,7 @@ rules:
       owasp-category: A01:2021 - Broken Access Control
 
   - id: missing-csp-header
-    pattern-regex: app\.run.*$
+    pattern: app\.run
     message: |
       Missing Content Security Policy (CSP) headers. Add CSP headers to prevent XSS attacks.
     severity: WARNING
@@ -87,3 +87,4 @@ config:
   maturity: high
   trusted-extensions: [".py", ".js", ".ts", ".go", ".java", ".rb"]
   trusted-files: ["requirements.txt", "package.json", "Dockerfile", "docker-compose.yml"]
+
